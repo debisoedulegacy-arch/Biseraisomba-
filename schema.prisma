@@ -1,0 +1,58 @@
+# Security Checklist — Debiso Best Makerlab Publishing System
+
+## ✅ Authentication & Authorization
+- [ ] NEXTAUTH_SECRET is a cryptographically random 32-byte value (use `openssl rand -base64 32`)
+- [ ] All API routes check `getServerSession()` before processing
+- [ ] User can only access their own posts, assets, and social accounts (userId scoped queries)
+- [ ] Admin-only routes protected by role check
+- [ ] Session tokens are httpOnly cookies (handled by NextAuth)
+
+## ✅ OAuth Token Security
+- [ ] TOKEN_ENCRYPTION_KEY is a unique 32-byte random hex key
+- [ ] All access_token and refresh_token values are encrypted with AES-256-GCM before storing
+- [ ] Tokens decrypted only at publish time, never sent to frontend
+- [ ] Token expiry checked before use; user prompted to reconnect if expired
+- [ ] Refresh token rotation implemented where platform supports it
+
+## ✅ API Security
+- [ ] Rate limiting middleware applied to all API routes (100 req/15 min default)
+- [ ] Canva webhook endpoint verifies HMAC-SHA256 signature on every request
+- [ ] Input validation with Zod on all POST/PUT endpoints
+- [ ] File type and MIME type validated on upload (don't trust browser-provided type)
+- [ ] File size limits enforced server-side (not just client-side)
+- [ ] SQL injection impossible — all queries use Prisma parameterized queries
+- [ ] XSS prevented — no dangerouslySetInnerHTML, captions sanitized before display
+- [ ] CSRF protection via NextAuth's built-in CSRF token
+
+## ✅ Secrets Management
+- [ ] .env.local is in .gitignore (NEVER committed)
+- [ ] No API keys or secrets hardcoded in source code
+- [ ] Production secrets stored in environment variables (Vercel/Railway/AWS Secrets Manager)
+- [ ] .env.example contains only placeholder values, no real credentials
+- [ ] Database password is unique and not reused elsewhere
+
+## ✅ Compliance
+- [ ] Only official, documented APIs used for publishing (no scraping, no browser automation)
+- [ ] TikTok: using Content Posting API v2 (not automation or web scraping)
+- [ ] Meta: using Instagram Graph API and Pages API (not personal Instagram credentials)
+- [ ] YouTube: using Data API v3 with proper OAuth (not service account for user uploads)
+- [ ] LinkedIn: using UGC Posts API (not automation)
+- [ ] Manual user approval required before any post is published
+- [ ] Audit log records all publish actions, approvals, and failures
+
+## ✅ Infrastructure
+- [ ] Database runs on a private network (not publicly accessible)
+- [ ] Redis runs on a private network (password-protected if shared host)
+- [ ] S3 bucket is private (no public-read ACL on assets unless CDN is fronting)
+- [ ] HTTPS enforced in production (NEXTAUTH_URL uses https://)
+- [ ] Error messages do not leak stack traces or internal paths to clients
+- [ ] Logging does not log decrypted tokens or full OAuth secrets
+
+## ✅ Platform API Rate Limits
+| Platform   | Limit                          | Handled by               |
+|------------|-------------------------------|--------------------------|
+| Instagram  | 200 API calls/hour per token   | exponential backoff      |
+| Facebook   | varies by endpoint             | exponential backoff      |
+| TikTok     | 1000 videos/day per app        | pre-publish counter      |
+| YouTube    | 10,000 units/day (quota)       | quota check before upload|
+| LinkedIn   | 100 requests/day per token     | per-account rate limiter |
